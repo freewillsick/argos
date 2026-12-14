@@ -35,8 +35,10 @@ export function ClusterGraph({ cluster }: { cluster: Cluster }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const nodeRefs = useRef(new Map<string, SVGCircleElement>());
   const linkRefs = useRef(new Map<string, SVGLineElement>());
+  const glowRef = useRef<SVGCircleElement>(null);
   const [width, setWidth] = useState(0);
   const labelId = useId();
+  const glowId = `glow${useId().replaceAll(":", "")}`;
   const height = 340;
 
   useEffect(() => {
@@ -85,6 +87,10 @@ export function ClusterGraph({ cluster }: { cluster: Cluster }) {
         if (circle && node.x != null && node.y != null) {
           circle.setAttribute("cx", String(node.x));
           circle.setAttribute("cy", String(node.y));
+        }
+        if (node.role === "hub" && glowRef.current && node.x != null && node.y != null) {
+          glowRef.current.setAttribute("cx", String(node.x));
+          glowRef.current.setAttribute("cy", String(node.y));
         }
       }
       links.forEach((link, index) => {
@@ -137,13 +143,26 @@ export function ClusterGraph({ cluster }: { cluster: Cluster }) {
         <title id={labelId}>
           Linked wallets. Circle size is the share of supply.
         </title>
+        <defs>
+          <filter id={glowId} x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="7" />
+          </filter>
+        </defs>
+        <circle
+          ref={glowRef}
+          r="26"
+          cx={width / 2}
+          cy={height / 2}
+          fill="var(--hub-glow)"
+          filter={`url(#${glowId})`}
+        />
         {cluster.links.map((link, index) => (
           <line
             key={`${link.source}-${link.target}-${index}`}
             ref={(el) => {
               if (el) linkRefs.current.set(String(index), el);
             }}
-            stroke="rgb(255 255 255 / 0.18)"
+            stroke="var(--graph-link)"
             strokeWidth="1"
           />
         ))}
