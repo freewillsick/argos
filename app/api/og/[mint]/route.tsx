@@ -34,7 +34,7 @@ export async function GET(
     presented.cluster && !presented.unreliable
       ? formatPct(presented.cluster.totalPct)
       : "—";
-  const image = dataUri(snapshot.token.image);
+  const image = dataUri(mint, snapshot.token.image);
 
   return new ImageResponse(
     (
@@ -156,13 +156,19 @@ function safeGet(mint: string) {
   }
 }
 
-function dataUri(src: string | null): string | null {
-  if (!src || !src.startsWith("/tokens/")) return null;
-  const file = path.join(process.cwd(), "public", src);
+const TOKEN_IMAGE_EXT = [".png", ".jpg", ".jpeg", ".webp"] as const;
+
+/** Only a file named for this mint, inside public/tokens, may be read. */
+function dataUri(mint: string, src: string | null): string | null {
+  if (!isMintAddress(mint) || !src) return null;
+  const ext = TOKEN_IMAGE_EXT.find((item) => src === `/tokens/${mint}${item}`);
+  if (!ext) return null;
+  const tokensDir = path.resolve(process.cwd(), "public", "tokens");
+  const file = path.resolve(tokensDir, `${mint}${ext}`);
+  if (file !== path.join(tokensDir, `${mint}${ext}`)) return null;
   try {
     const bytes = readFileSync(file);
-    const ext = path.extname(file).slice(1);
-    const mime = ext === "jpg" ? "jpeg" : ext;
+    const mime = ext === ".jpg" || ext === ".jpeg" ? "jpeg" : ext.slice(1);
     return `data:image/${mime};base64,${bytes.toString("base64")}`;
   } catch {
     return null;
