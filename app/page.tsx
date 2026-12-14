@@ -1,5 +1,4 @@
 import { PasteForm } from "@/components/paste-form";
-import { SiteHeader } from "@/components/site-header";
 import { TokenCard } from "@/components/token-card";
 import { getProvider } from "@/lib/data";
 import { formatSnapshotDate } from "@/lib/format";
@@ -15,9 +14,8 @@ export default function Home() {
   const stamped = tokens[0]?.fetchedAt;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1080px] flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(4rem,env(safe-area-inset-bottom))]">
-      <SiteHeader />
-      <main id="content" className="flex flex-col gap-14 pt-8">
+    <div id="content" className="h-full overflow-y-auto">
+      <main className="mx-auto flex w-full max-w-[1080px] flex-col gap-10 px-5 py-8 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
         <div className="flex max-w-[44rem] flex-col gap-6">
           <div className="flex flex-col gap-3">
             <h1 className="text-[2.5rem] font-medium leading-[1.1] tracking-[-0.03em] sm:text-5xl">
@@ -44,9 +42,7 @@ export default function Home() {
             </ul>
           )}
           <p className="text-sm text-muted-foreground">
-            {stamped
-              ? `Snapshots from ${formatSnapshotDate(stamped)}. `
-              : null}
+            {stamped ? `Snapshots from ${formatSnapshotDate(stamped)}. ` : null}
             Free sources only. Not a trade signal.
           </p>
         </section>

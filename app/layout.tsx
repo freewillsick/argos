@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
+import { AppShell } from "@/components/app-shell";
 import { Providers } from "@/components/providers";
+import { getProvider } from "@/lib/data";
+import type { NavToken } from "@/lib/nav";
 
 import "./globals.css";
 
@@ -23,6 +26,19 @@ function siteUrl(): string {
   return "http://localhost:3000";
 }
 
+function loadCatalog(): NavToken[] {
+  try {
+    return getProvider().list().map((snapshot) => ({
+      mint: snapshot.mint,
+      symbol: snapshot.token.symbol,
+      name: snapshot.token.name,
+      image: snapshot.token.image,
+    }));
+  } catch {
+    return [];
+  }
+}
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: {
@@ -40,11 +56,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-background text-foreground">
+      <body className="h-full overflow-hidden bg-background text-foreground">
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var r=document.documentElement;var t=new URLSearchParams(location.search).get('tab');if(t==='bundles'||t==='chart'||t==='holders'||t==='story'||t==='overview')r.dataset.tab=t;else if(location.pathname.indexOf('/t/')===0)r.dataset.tab='overview';r.dataset.mod=/Mac|iPhone|iPad/.test(navigator.platform)?'apple':'other'}catch(e){}",
+          }}
+        />
         <a href="#content" className="skip-link">
           Skip to content
         </a>
-        <Providers>{children}</Providers>
+        <Providers>
+          <AppShell catalog={loadCatalog()}>{children}</AppShell>
+        </Providers>
       </body>
     </html>
   );

@@ -7,14 +7,22 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { shortAddress } from "@/lib/format";
 
-export function CopyButton({ value, label }: { value: string; label: string }) {
+export function CopyButton({
+  value,
+  label,
+  size = "icon",
+}: {
+  value: string;
+  label: string;
+  size?: "icon" | "icon-sm";
+}) {
   const [copied, setCopied] = useState(false);
 
   return (
     <Button
       type="button"
       variant="ghost"
-      size="icon"
+      size={size}
       aria-label={copied ? "Copied" : label}
       onClick={() => {
         void navigator.clipboard.writeText(value).then(() => {

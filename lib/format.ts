@@ -81,6 +81,14 @@ export function formatClock(unixSeconds: number): string {
   return `${day} ${mon} ${year}, ${hh}:${mm} UTC`;
 }
 
+export function formatCount(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return "—";
+  return new Intl.NumberFormat("en-US", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
 export function shortAddress(value: string, head = 4, tail = 4): string {
   if (value.length <= head + tail + 1) return value;
   return `${value.slice(0, head)}…${value.slice(-tail)}`;

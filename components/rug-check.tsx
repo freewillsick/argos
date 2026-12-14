@@ -1,3 +1,5 @@
+import { cn } from "cn";
+
 import { Separator } from "@/components/ui/separator";
 import { formatPct, formatUsd, shortAddress } from "@/lib/format";
 import type { TokenSnapshot } from "@/lib/types";
@@ -5,15 +7,15 @@ import { topWalletPct } from "@/lib/analysis/verdict";
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-6 py-3">
+    <div className="flex items-baseline justify-between gap-6 border-b-[length:var(--hairline)] border-border py-2.5 last:border-b-0">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="text-right text-sm tabular-nums">{value}</dd>
+      <dd className="max-w-[62%] text-right text-sm text-pretty tabular-nums">{value}</dd>
     </div>
   );
 }
 
-export function RugCheck({ snapshot }: { snapshot: TokenSnapshot }) {
-  const { authorities, liquidity, creator, risks } = snapshot;
+export function rugRows(snapshot: TokenSnapshot): { label: string; value: string }[] {
+  const { authorities, liquidity, creator } = snapshot;
   const top10 = topWalletPct(snapshot.holdersTop);
   const authority = (value: string | null) =>
     value ? `Active · ${shortAddress(value)}` : "Revoked";
@@ -39,22 +41,49 @@ export function RugCheck({ snapshot }: { snapshot: TokenSnapshot }) {
         ? `${creator.pastLaunchCount} other launch${creator.pastLaunchCount === 1 ? "" : "es"}, ${creator.quietLaunchCount} under $1k`
         : `${creator.pastLaunchCount} other launch${creator.pastLaunchCount === 1 ? "" : "es"}`;
 
+  return [
+    { label: "Mint authority", value: authority(authorities.mintAuthority) },
+    { label: "Freeze authority", value: authority(authorities.freezeAuthority) },
+    { label: "Liquidity", value: lp },
+    { label: "Top 10 wallets", value: top10 == null ? "Unknown" : formatPct(top10) },
+    { label: "Creator", value: creatorLine },
+    { label: "Past launches", value: quiet },
+  ];
+}
+
+export function RugFacts({
+  snapshot,
+  className,
+}: {
+  snapshot: TokenSnapshot;
+  className?: string;
+}) {
   return (
-    <section className="flex flex-col gap-6">
-      <h2 className="text-[1.75rem] font-medium leading-[1.15] tracking-[-0.02em]">
-        Rug check
-      </h2>
-      <dl className="surface px-4">
-        <Fact label="Mint authority" value={authority(authorities.mintAuthority)} />
-        <Fact label="Freeze authority" value={authority(authorities.freezeAuthority)} />
-        <Fact label="Liquidity" value={lp} />
-        <Fact
-          label="Top 10 wallets"
-          value={top10 == null ? "Unknown" : formatPct(top10)}
-        />
-        <Fact label="Creator" value={creatorLine} />
-        <Fact label="Past launches" value={quiet} />
-      </dl>
+    <dl className={cn("surface px-4", className)}>
+      {rugRows(snapshot).map((row) => (
+        <Fact key={row.label} label={row.label} value={row.value} />
+      ))}
+    </dl>
+  );
+}
+
+export function RugCheck({
+  snapshot,
+  embedded = false,
+}: {
+  snapshot: TokenSnapshot;
+  embedded?: boolean;
+}) {
+  const { authorities, creator, risks } = snapshot;
+
+  return (
+    <section className={embedded ? "flex flex-col gap-4" : "flex flex-col gap-6"}>
+      {embedded ? null : (
+        <h2 className="text-[1.75rem] font-medium leading-[1.15] tracking-[-0.02em]">
+          Rug check
+        </h2>
+      )}
+      <RugFacts snapshot={snapshot} />
       <p className="max-w-prose text-sm text-muted-foreground">
         Top 10 skips pools and lockers. “Under $1k” is the market cap RugCheck
         still sees. It does not label a past launch as a rug.

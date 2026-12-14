@@ -68,6 +68,7 @@ The page does not show a score. It reads the snapshot and writes one sentence:
 
 ## Decisions worth knowing
 
+- The shell stays on screen. The top bar holds the mark, a mint search (⌘K or Ctrl K), recent or example tokens, and the theme toggle. A token opens as one screen: identity, stats, verdict, curve, and outbound links stay in the header. Overview, Bundles map, Chart replay, Holders, and Story are tabs. The open tab is the `tab` query, so a link can point at it, and switching tabs does not reload the page.
 - Light and dark both ship. The default follows the system and a header toggle remembers the choice. The accent is one CSS variable, `--brand`, in `app/globals.css`, retuned for each theme.
 - UI components are shadcn/ui on Radix. Motion is CSS and a short count-up on the cluster percent. The wallet map settles with `d3-force`. The chart replays on a canvas. `prefers-reduced-motion` skips the settle and the count.
 - A pasted pump.fun or explorer link is accepted when it contains one mint.

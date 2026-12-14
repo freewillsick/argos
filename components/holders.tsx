@@ -1,15 +1,23 @@
 import { formatPct, shortAddress } from "@/lib/format";
 import type { Holder } from "@/lib/types";
 
-export function Holders({ holders }: { holders: Holder[] }) {
+export function Holders({
+  holders,
+  embedded = false,
+}: {
+  holders: Holder[];
+  embedded?: boolean;
+}) {
   const max = holders.reduce((peak, holder) => Math.max(peak, holder.pct), 0) || 1;
 
   return (
-    <section className="flex flex-col gap-5">
+    <section className={embedded ? "flex flex-col gap-3" : "flex flex-col gap-5"}>
       <div className="flex flex-col gap-2">
-        <h2 className="text-[1.75rem] font-medium leading-[1.15] tracking-[-0.02em]">
-          Who’s in it?
-        </h2>
+        {embedded ? null : (
+          <h2 className="text-[1.75rem] font-medium leading-[1.15] tracking-[-0.02em]">
+            Who’s in it?
+          </h2>
+        )}
         <p className="max-w-prose text-sm text-muted-foreground">
           Largest accounts from RugCheck. Pools and lockers are labeled when
           the name is known. Top traders come later.

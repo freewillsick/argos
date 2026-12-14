@@ -189,9 +189,49 @@
   box-shadow: var(--elevation-raised);
 }
 
+.mod-other {
+  display: none;
+}
+html[data-mod="other"] .mod-apple {
+  display: none;
+}
+html[data-mod="other"] .mod-other {
+  display: inline;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* The tab is chosen before React hydrates, so a shared ?tab= link paints the right panel. */
+html[data-tab="overview"] [data-panel]:not([data-panel="overview"]),
+html[data-tab="bundles"] [data-panel]:not([data-panel="bundles"]),
+html[data-tab="chart"] [data-panel]:not([data-panel="chart"]),
+html[data-tab="holders"] [data-panel]:not([data-panel="holders"]),
+html[data-tab="story"] [data-panel]:not([data-panel="story"]) {
+  display: none !important;
+}
+html[data-tab="overview"] [data-aside-facts] {
+  display: none !important;
+}
+
+html[data-tab="overview"] [data-panel="overview"],
+html[data-tab="bundles"] [data-panel="bundles"],
+html[data-tab="chart"] [data-panel="chart"],
+html[data-tab="holders"] [data-panel="holders"],
+html[data-tab="story"] [data-panel="story"] {
+  display: block !important;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .page-enter {
     animation: rise 380ms var(--ease-out-expo) both;
+  }
+  .tab-swap {
+    animation: rise 280ms var(--ease-out-expo) both;
   }
 }
 

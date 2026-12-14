@@ -1,13 +1,21 @@
 import type { TokenSnapshot } from "@/lib/types";
 
-export function StoryCard({ snapshot }: { snapshot: TokenSnapshot }) {
+export function StoryCard({
+  snapshot,
+  embedded = false,
+}: {
+  snapshot: TokenSnapshot;
+  embedded?: boolean;
+}) {
   const description = snapshot.token.description?.trim();
 
   return (
-    <section className="flex flex-col gap-5">
-      <h2 className="text-[1.75rem] font-medium leading-[1.15] tracking-[-0.02em]">
-        What’s the story?
-      </h2>
+    <section className={embedded ? "flex flex-col gap-3" : "flex flex-col gap-5"}>
+      {embedded ? null : (
+        <h2 className="text-[1.75rem] font-medium leading-[1.15] tracking-[-0.02em]">
+          What’s the story?
+        </h2>
+      )}
       <div className="surface p-5">
         {description ? (
           <p className="max-w-prose text-pretty wrap-break-word">{description}</p>

@@ -9,6 +9,7 @@ export function Toaster({ ...props }: ToasterProps) {
   return (
     <Sonner
       theme={resolvedTheme === "dark" ? "dark" : "light"}
+      position="top-center"
       duration={4000}
       className="toaster group"
       style={{ zIndex: "var(--z-toast)" }}
