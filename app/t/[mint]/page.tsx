@@ -7,6 +7,7 @@ import { CopyButton } from "@/components/copy-button";
 import { CountUp } from "@/components/count-up";
 import { Flags } from "@/components/flags";
 import { Holders } from "@/components/holders";
+import { OpenOn } from "@/components/open-on";
 import { PasteForm } from "@/components/paste-form";
 import { RugCheck } from "@/components/rug-check";
 import { ShareBar } from "@/components/share-bar";
@@ -162,6 +163,11 @@ export default async function TokenPage(props: PageProps<"/t/[mint]">) {
           </span>
           <CopyButton value={snapshot.mint} label="Copy mint address" />
         </div>
+        <OpenOn
+          mint={snapshot.mint}
+          poolAddress={snapshot.poolAddress ?? null}
+          pump={snapshot.pump ?? null}
+        />
       </header>
 
       <section className="flex flex-col gap-5">
