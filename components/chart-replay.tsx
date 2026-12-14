@@ -22,6 +22,7 @@ export function ChartReplay({
   const [index, setIndex] = useState(() => Math.max(candles.length - 1, 0));
   const [playing, setPlaying] = useState(false);
   const [width, setWidth] = useState(0);
+  const [themeTick, setThemeTick] = useState(0);
   const height = 280;
 
   useEffect(() => {
@@ -37,6 +38,13 @@ export function ChartReplay({
   useEffect(() => {
     indexRef.current = index;
   }, [index]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const observer = new MutationObserver(() => setThemeTick((tick) => tick + 1));
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -69,7 +77,8 @@ export function ChartReplay({
 
     const root = getComputedStyle(document.documentElement);
     const foreground = root.getPropertyValue("--foreground").trim() || "#f4f6f2";
-    const brand = "oklch(0.32 0.05 136)";
+    const brand = root.getPropertyValue("--chart-fill").trim() || "oklch(0.32 0.05 136)";
+    const playhead = root.getPropertyValue("--playhead").trim() || "rgb(255 255 255 / 0.45)";
 
     const plot = () => {
       view.forEach((candle, i) => {
@@ -98,10 +107,10 @@ export function ChartReplay({
     ctx.beginPath();
     ctx.moveTo(playX, padY);
     ctx.lineTo(playX, height - padY);
-    ctx.strokeStyle = "rgb(255 255 255 / 0.45)";
+    ctx.strokeStyle = playhead;
     ctx.lineWidth = 1;
     ctx.stroke();
-  }, [candles, index, width]);
+  }, [candles, index, width, themeTick]);
 
   useEffect(() => {
     if (!playing || candles.length < 2) return;
@@ -135,9 +144,9 @@ export function ChartReplay({
   const span = endT - startT || 1;
 
   return (
-    <div ref={wrapRef} className="flex flex-col gap-4">
+    <div ref={wrapRef} className="surface flex flex-col gap-4 p-4">
       <div className="flex items-baseline justify-between gap-4">
-        <p className="text-2xl font-medium tracking-[-0.02em] tabular-nums">
+        <p className="font-mono text-2xl font-medium tracking-[-0.03em] tabular-nums">
           {formatUsd(current.c)}
         </p>
         <p className="text-sm text-muted-foreground tabular-nums">
@@ -161,7 +170,7 @@ export function ChartReplay({
               className="pointer-events-none absolute top-2 size-2 -translate-x-1/2 rounded-full"
               style={{
                 left: `${left}%`,
-                background: reached ? "var(--foreground)" : "rgb(255 255 255 / 0.25)",
+                background: reached ? "var(--foreground)" : "var(--marker-idle)",
               }}
             />
           );
@@ -184,7 +193,7 @@ export function ChartReplay({
             setPlaying(true);
           }}
         >
-          {playing ? "Pause" : "Play"}
+          <span className={playing ? undefined : "pl-0.5"}>{playing ? "Pause" : "Play"}</span>
         </Button>
         <label className="flex min-h-11 flex-1 items-center">
           <span className="sr-only">Scrub through the token’s life</span>
@@ -202,12 +211,12 @@ export function ChartReplay({
         </label>
       </div>
       {markers.length > 0 ? (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-wrap gap-2">
           {markers.map((marker) => (
             <li key={`${marker.kind}-${marker.t}-${marker.label}`}>
               <button
                 type="button"
-                className="flex h-11 w-full items-center justify-between gap-4 text-left text-sm"
+                className="flex h-11 items-center gap-2 rounded-full bg-muted px-3 text-left text-sm"
                 onClick={() => {
                   const next = candles.findIndex((candle) => candle.t >= marker.t);
                   setPlaying(false);
@@ -215,7 +224,7 @@ export function ChartReplay({
                 }}
               >
                 <span>{marker.label}</span>
-                <span className="tabular-nums text-muted-foreground">
+                <span className="font-mono text-xs tabular-nums text-muted-foreground">
                   {formatClock(marker.t)}
                 </span>
               </button>
