@@ -5,6 +5,15 @@ export type TokenLink = {
   href: string;
 };
 
+/** On-chain pump.fun bonding curve. Null when the mint was not launched there. */
+export type PumpCurve = {
+  graduated: boolean;
+  /** 0–100. 100 when the curve is complete. */
+  progressPct: number;
+  /** Set when the account records a creator. Older curves leave this empty. */
+  creator: string | null;
+};
+
 export type HolderKind = "AMM" | "LOCKER" | "CREATOR" | "WALLET" | string;
 
 export type Holder = {
@@ -105,6 +114,10 @@ export type TokenSnapshot = {
     links: TokenLink[];
     launchpad: string | null;
   };
+  /** Main pool, used for the Axiom link. Null when GeckoTerminal had no pool. */
+  poolAddress: string | null;
+  /** Null for mints that are not pump.fun launches. */
+  pump: PumpCurve | null;
   authorities: {
     mintAuthority: string | null;
     freezeAuthority: string | null;

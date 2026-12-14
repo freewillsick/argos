@@ -7,9 +7,12 @@
  * Sources: RugCheck public API, GeckoTerminal public API, Solana public RPC,
  * and the token's own metadata JSON. No API keys.
  */
-import { existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+
+import { ed25519 } from "@noble/curves/ed25519.js";
 
 import type {
   Candle,
@@ -21,6 +24,7 @@ import type {
   PastLaunch,
   Risk,
   TokenLink,
+  PumpCurve,
   TokenSnapshot,
   Trade,
 } from "../lib/types";
@@ -29,6 +33,140 @@ import { isSnapshot } from "../lib/validate";
 const ROOT = process.cwd();
 const FIXTURES = path.join(ROOT, "data", "fixtures");
 const IMAGES = path.join(ROOT, "public", "tokens");
+
+const PUMP_PROGRAM = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P";
+/** Real tokens sitting in a fresh pump.fun curve, in base units (6 decimals). */
+const PUMP_INITIAL_REAL_TOKENS = BigInt("793100000000000");
+const BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+
+function b58decode(value: string): Buffer {
+  let n = BigInt(0);
+  for (const char of value) {
+    const index = BASE58.indexOf(char);
+    if (index < 0) throw new Error("Invalid base58");
+    n = n * BigInt(58) + BigInt(index);
+  }
+  const bytes: number[] = [];
+  while (n > BigInt(0)) {
+    bytes.push(Number(n & BigInt(255)));
+    n >>= BigInt(8);
+  }
+  bytes.reverse();
+  let zeros = 0;
+  for (const char of value) {
+    if (char === "1") zeros += 1;
+    else break;
+  }
+  return Buffer.concat([Buffer.alloc(zeros), Buffer.from(bytes)]);
+}
+
+function b58encode(buf: Buffer): string {
+  let n = BigInt(0);
+  for (const byte of buf) n = (n << BigInt(8)) + BigInt(byte);
+  let out = "";
+  while (n > BigInt(0)) {
+    out = BASE58[Number(n % BigInt(58))] + out;
+    n /= BigInt(58);
+  }
+  for (const byte of buf) {
+    if (byte === 0) out = `1${out}`;
+    else break;
+  }
+  return out || "1";
+}
+
+function isOnCurve(bytes: Buffer): boolean {
+  try {
+    ed25519.Point.fromHex(bytes.toString("hex"));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** PDA ["bonding-curve", mint] under the pump.fun program. */
+function bondingCurveAddress(mint: string): string {
+  const program = b58decode(PUMP_PROGRAM);
+  const seeds = [Buffer.from("bonding-curve"), b58decode(mint)];
+  for (let bump = 255; bump >= 0; bump -= 1) {
+    const hash = createHash("sha256");
+    for (const seed of seeds) hash.update(seed);
+    hash.update(Buffer.from([bump]));
+    hash.update(program);
+    hash.update("ProgramDerivedAddress");
+    const out = hash.digest();
+    if (!isOnCurve(out)) return b58encode(out);
+  }
+  throw new Error("No bonding-curve PDA");
+}
+
+/**
+ * Anchor account `BondingCurve`, checked against live accounts:
+ * discriminator, then five u64s, a complete flag, then a creator pubkey.
+ * Later program upgrades append fields; we only read this prefix.
+ * A curve that is not `complete` reports progress from tokens sold out of
+ * the initial 793.1M real-token reserve.
+ */
+function decodePumpCurve(data: Buffer, owner: string): PumpCurve | null {
+  const discriminator = createHash("sha256").update("account:BondingCurve").digest().subarray(0, 8);
+  if (owner !== PUMP_PROGRAM || data.length < 49 || !data.subarray(0, 8).equals(discriminator)) {
+    return null;
+  }
+  const realToken = data.readBigUInt64LE(24);
+  const graduated = data[48] === 1;
+  let progressPct = 100;
+  if (!graduated) {
+    progressPct =
+      realToken >= PUMP_INITIAL_REAL_TOKENS
+        ? 0
+        : Number(((PUMP_INITIAL_REAL_TOKENS - realToken) * BigInt(10000)) / PUMP_INITIAL_REAL_TOKENS) /
+          100;
+  }
+  let creator: string | null = null;
+  if (data.length >= 81) {
+    const encoded = b58encode(data.subarray(49, 81));
+    if (encoded !== "11111111111111111111111111111111") creator = encoded;
+  }
+  return { graduated, progressPct, creator };
+}
+
+async function fetchPumpCurve(mint: string): Promise<PumpCurve | null> {
+  const response = await request("https://api.mainnet-beta.solana.com", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "getAccountInfo",
+      params: [bondingCurveAddress(mint), { encoding: "base64" }],
+    }),
+  });
+  if (!response.ok) return null;
+  const payload: unknown = await response.json();
+  if (!isRecord(payload) || !isRecord(payload.result)) return null;
+  const value = payload.result.value;
+  if (!isRecord(value) || !Array.isArray(value.data) || typeof value.data[0] !== "string") {
+    return null;
+  }
+  const owner = str(value.owner) ?? "";
+  return decodePumpCurve(Buffer.from(value.data[0], "base64"), owner);
+}
+
+function pickPoolAddress(payload: unknown): string | null {
+  const pools =
+    isRecord(payload) && Array.isArray(payload.data) ? payload.data.filter(isRecord) : [];
+  const ranked = pools
+    .map((pool) => {
+      const attributes = isRecord(pool.attributes) ? pool.attributes : {};
+      const volume = isRecord(attributes.volume_usd) ? (num(attributes.volume_usd.h24) ?? 0) : 0;
+      return { attributes, reserve: num(attributes.reserve_in_usd) ?? 0, volume };
+    })
+    .sort((a, b) => {
+      if ((a.volume > 0) !== (b.volume > 0)) return b.volume > 0 ? 1 : -1;
+      return b.reserve - a.reserve;
+    });
+  return str(ranked[0]?.attributes.address);
+}
 
 /** Curated mix: bundled, rugged, runners, one established coin, one launch from today. */
 const MINTS = [
@@ -789,6 +927,14 @@ async function seedMint(mint: string): Promise<TokenSnapshot> {
 
   const launchpad = isRecord(report.launchpad) ? str(report.launchpad.name) : null;
   const description = str(metadata.description) ?? str(fileMeta.description);
+  let pump: PumpCurve | null = null;
+  try {
+    pump = await fetchPumpCurve(mint);
+  } catch (error) {
+    gaps.push(
+      `Pump bonding curve failed (${error instanceof Error ? error.message : "unknown"}).`,
+    );
+  }
 
   const snapshot: TokenSnapshot = {
     schemaVersion: 1,
@@ -810,6 +956,8 @@ async function seedMint(mint: string): Promise<TokenSnapshot> {
       links: collectLinks(metadata),
       launchpad,
     },
+    poolAddress,
+    pump,
     authorities: {
       mintAuthority,
       freezeAuthority,
@@ -847,9 +995,38 @@ async function seedMint(mint: string): Promise<TokenSnapshot> {
   return snapshot;
 }
 
+async function patchLinks(): Promise<void> {
+  const files = readdirSync(FIXTURES).filter((file) => file.endsWith(".json"));
+  for (const file of files) {
+    const mint = file.slice(0, -".json".length);
+    const full = path.join(FIXTURES, file);
+    const snapshot = JSON.parse(readFileSync(full, "utf8")) as TokenSnapshot;
+    process.stdout.write(`\n→ ${snapshot.token?.symbol ?? mint}\n`);
+    try {
+      const pools = await getJson(
+        `https://api.geckoterminal.com/api/v2/networks/solana/tokens/${mint}/pools?page=1`,
+      );
+      snapshot.poolAddress = pickPoolAddress(pools);
+      snapshot.pump = await fetchPumpCurve(mint);
+      await writeFile(full, `${JSON.stringify(snapshot)}\n`);
+      const pump = snapshot.pump;
+      console.log(
+        `  pool=${snapshot.poolAddress ?? "none"}  pump=${pump ? (pump.graduated ? "graduated" : `${pump.progressPct.toFixed(1)}%`) : "no"}`,
+      );
+    } catch (error) {
+      console.error(`  FAILED ${error instanceof Error ? error.message : error}`);
+      process.exitCode = 1;
+    }
+  }
+}
+
 async function main(): Promise<void> {
   await mkdir(FIXTURES, { recursive: true });
   await mkdir(IMAGES, { recursive: true });
+  if (process.argv.includes("--links")) {
+    await patchLinks();
+    return;
+  }
   const only = process.argv.slice(2);
   const mints = only.length > 0 ? MINTS.filter((mint) => only.includes(mint)) : MINTS;
   if (mints.length === 0) throw new Error("No matching mints");
