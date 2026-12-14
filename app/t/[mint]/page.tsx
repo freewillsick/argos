@@ -77,7 +77,7 @@ export default async function TokenPage(props: PageProps<"/t/[mint]">) {
 
   if (providerNote) {
     return (
-      <div id="content" className="h-full overflow-y-auto py-8">
+      <div id="content" className="py-8">
         <p className="text-sm text-destructive">{providerNote}</p>
       </div>
     );
@@ -121,7 +121,7 @@ function Missing({ title, body }: { title: string; body: string }) {
   })();
 
   return (
-    <div id="content" className="h-full overflow-y-auto">
+    <div id="content">
       <div className="flex w-full flex-col gap-8 py-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
         <div className="flex max-w-prose flex-col gap-3">
           <h1 className="text-[2rem] font-medium leading-[1.15] tracking-[-0.02em]">

@@ -17,31 +17,28 @@ export function TokenHeader({
   const cap = formatUsd(snapshot.token.marketCapUsd);
 
   return (
-    <div className="flex shrink-0 flex-col gap-2 border-b border-border py-2.5">
-      <div className="flex items-center gap-3">
-        <TokenImage src={snapshot.token.image} name={snapshot.token.name} size={40} />
+    <div className="flex flex-col gap-4 border-b border-border pt-6 pb-5">
+      <div className="flex items-start gap-4">
+        <TokenImage src={snapshot.token.image} name={snapshot.token.name} size={48} />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-baseline gap-2">
-            <h1 className="truncate text-base font-medium tracking-[-0.02em]">
+            <h1 className="truncate text-lg font-medium tracking-[-0.02em]">
               {snapshot.token.name}
             </h1>
-            <span className="shrink-0 font-mono text-xs text-muted-foreground">
+            <span className="shrink-0 font-mono text-sm text-muted-foreground">
               {snapshot.token.symbol}
             </span>
           </div>
-          <p className="mt-0.5 font-mono text-xs text-muted-foreground tabular-nums">
+          <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground tabular-nums">
             <span className="text-foreground">
               {marketCapLabel(snapshot.token.marketCapKind)} {cap}
             </span>
-            <span aria-hidden="true"> · </span>
-            Liq {formatUsd(snapshot.token.liquidityUsd)}
-            <span aria-hidden="true"> · </span>
-            {formatCount(snapshot.token.holders)} holders
-            <span aria-hidden="true"> · </span>
-            {formatAge(snapshot.token.createdAt, snapshot.fetchedAt)}
+            <span>Liq {formatUsd(snapshot.token.liquidityUsd)}</span>
+            <span>{formatCount(snapshot.token.holders)} holders</span>
+            <span>{formatAge(snapshot.token.createdAt, snapshot.fetchedAt)}</span>
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-2">
           <VerdictBadge tone={verdict.tone} />
           {snapshot.pump ? (
             <span className="hidden md:inline-flex">
@@ -51,7 +48,7 @@ export function TokenHeader({
           <ShareBar symbol={snapshot.token.symbol} verdict={verdict.line} compact />
         </div>
       </div>
-      <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
+      <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pt-1">
         <span className="shrink-0 font-mono text-xs text-muted-foreground">
           {shortAddress(snapshot.mint, 4, 4)}
         </span>

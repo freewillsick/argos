@@ -20,7 +20,7 @@ export default function Home() {
   }));
 
   return (
-    <div id="content" className="h-full overflow-y-auto">
+    <div id="content">
       <main className="flex flex-col gap-8 pt-6 pb-[max(2rem,env(safe-area-inset-bottom))] sm:pt-8">
         <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_220px] lg:gap-8">
           <div className="lg:col-start-2 lg:row-start-1">

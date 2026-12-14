@@ -54,9 +54,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} min-h-full antialiased`}
     >
-      <body className="h-full overflow-hidden bg-background text-foreground">
+      <body className="min-h-full bg-background text-foreground">
         <script
           dangerouslySetInnerHTML={{
             __html:

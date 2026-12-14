@@ -53,9 +53,9 @@ export function OpenOn({
   ].filter((link): link is { label: string; href: string } => link != null);
 
   return (
-    <div className={compact ? "flex items-center gap-1.5" : "flex flex-col gap-2"}>
+    <div className={compact ? "flex items-center gap-2" : "flex flex-col gap-2"}>
       {compact ? null : <p className="text-sm text-muted-foreground">Open on</p>}
-      <div className={`flex items-center gap-1.5 ${compact ? "" : "flex-wrap gap-2"}`}>
+      <div className={`flex items-center ${compact ? "gap-2" : "flex-wrap gap-2"}`}>
         {links.map((link) => (
           <Button
             key={link.label}

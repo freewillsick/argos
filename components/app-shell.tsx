@@ -72,8 +72,8 @@ export function AppShell({
   const quick = pickQuick(catalog, recent, current);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="shrink-0">
+    <div>
+      <header className="sticky top-0 z-30 bg-background">
         <div className="frame flex h-14 items-center gap-2 border-b border-border sm:gap-3">
           <Wordmark />
           <button
@@ -104,7 +104,7 @@ export function AppShell({
           ))}
         </nav>
       </header>
-      <div className="frame flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+      <div className="frame">{children}</div>
       <CommandPalette open={open} onOpenChange={setOpen} catalog={catalog} />
     </div>
   );

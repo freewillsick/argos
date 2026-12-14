@@ -48,13 +48,13 @@ export function TokenFrame({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="pb-16 md:pb-8">
       {header}
-      <div className="hidden shrink-0 border-b border-border py-2 md:block">
+      <div className="hidden border-b border-border py-3 md:block">
         <TabLinks mint={mint} tab={tab} onSelect={select} variant="segmented" />
       </div>
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_18.5rem]">
-        <div id="content" className="min-h-0 overflow-y-auto">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_18.5rem]">
+        <div id="content">
           {TOKEN_TABS.map((item) => (
             <div
               key={item.id}
@@ -63,7 +63,7 @@ export function TokenFrame({
               id={`panel-${item.id}`}
               aria-label={item.label}
               className={cn(
-                "py-4",
+                "pt-6 pb-4",
                 tab === item.id ? "block" : "hidden",
                 tab === item.id && animate && "tab-swap",
               )}
@@ -72,11 +72,11 @@ export function TokenFrame({
             </div>
           ))}
         </div>
-        <aside className="hidden min-h-0 overflow-y-auto border-l border-border p-4 lg:block">
+        <aside className="hidden border-l border-border p-4 lg:block">
           {aside}
         </aside>
       </div>
-      <div className="shrink-0 border-t border-border pb-[env(safe-area-inset-bottom)] md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
         <TabLinks mint={mint} tab={tab} onSelect={select} variant="bar" />
       </div>
     </div>
