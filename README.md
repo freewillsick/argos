@@ -68,8 +68,22 @@ The page does not show a score. It reads the snapshot and writes one sentence:
 
 ## Decisions worth knowing
 
-- Dark is the only theme. Traders screenshot this on a phone at night. The accent is one CSS variable, `--brand`, in `app/globals.css`.
+- Light and dark both ship. The default follows the system and a header toggle remembers the choice. The accent is one CSS variable, `--brand`, in `app/globals.css`, retuned for each theme.
 - UI components are shadcn/ui on Radix. Motion is CSS and a short count-up on the cluster percent. The wallet map settles with `d3-force`. The chart replays on a canvas. `prefers-reduced-motion` skips the settle and the count.
 - A pasted pump.fun or explorer link is accepted when it contains one mint.
 - Market cap is labeled FDV when GeckoTerminal only returned FDV.
 - Clusters under 1%, or a holding figure above 100% with no wallet map, are not drawn and are not called a bundle.
+
+## Commits
+
+Use [Conventional Commits](https://www.conventionalcommits.org/).
+
+```
+type(scope): short imperative subject
+```
+
+Types are lowercase: `feat`, `fix`, `refactor`, `chore`, `docs`, `style`, `perf`, `test`.
+
+Scopes name the area: `ui`, `map`, `chart`, `og`, `data`, `seed`. Leave the scope off when the change is not tied to one area.
+
+The subject is short and imperative, with no trailing period. Put the reason in the body when the subject does not say it.
