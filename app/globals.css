@@ -185,8 +185,53 @@
   background-color: var(--card);
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.35'/></svg>");
   background-size: 180px;
-  border-radius: var(--radius-2xl);
+  border-radius: 0.875rem;
   box-shadow: var(--elevation-raised);
+}
+
+/* One measure for the nav and the page. Desktop keeps the middle of the screen. */
+.frame {
+  width: 100%;
+  max-width: 1160px;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+@media (min-width: 640px) {
+  .frame {
+    padding-inline: 1.75rem;
+  }
+}
+@media (min-width: 1280px) {
+  .frame {
+    width: min(70vw, 1160px);
+    max-width: none;
+    padding-inline: 0.75rem;
+  }
+}
+
+.home-orbit {
+  width: min(100%, 220px);
+  aspect-ratio: 1;
+}
+.home-orbit-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ticker {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-orbit-spin {
+    animation: orbit 36s linear infinite;
+  }
+  .home-hub {
+    animation: hub 3.4s ease-in-out infinite;
+  }
+  .ticker-track {
+    animation: ticker 42s linear infinite;
+  }
 }
 
 .mod-other {
@@ -235,9 +280,40 @@ html[data-tab="story"] [data-panel="story"] {
   }
 }
 
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hub {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-pulse {
+  .animate-pulse,
+  .home-orbit-spin,
+  .home-hub,
+  .ticker-track {
     animation: none;
+  }
+  .ticker-copy {
+    display: none;
+  }
+  .ticker-track {
+    flex-wrap: wrap;
+    width: 100%;
   }
 }
 

@@ -13,7 +13,7 @@ export function Flags({ flags }: { flags: Flag[] }) {
     <ul className="flex flex-wrap gap-2">
       {flags.map((flag) => (
         <li key={flag.id}>
-          <Badge className={toneClass[flag.tone]}>{flag.label}</Badge>
+          <Badge className={`ring-1 ring-current/10 ${toneClass[flag.tone]}`}>{flag.label}</Badge>
         </li>
       ))}
     </ul>

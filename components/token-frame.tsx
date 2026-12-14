@@ -50,7 +50,7 @@ export function TokenFrame({
   return (
     <div className="flex h-full min-h-0 flex-col">
       {header}
-      <div className="hidden shrink-0 border-b border-border px-4 py-2 md:block">
+      <div className="hidden shrink-0 border-b border-border py-2 md:block">
         <TabLinks mint={mint} tab={tab} onSelect={select} variant="segmented" />
       </div>
       <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_18.5rem]">
@@ -63,7 +63,7 @@ export function TokenFrame({
               id={`panel-${item.id}`}
               aria-label={item.label}
               className={cn(
-                "px-4 py-4 sm:px-5",
+                "py-4",
                 tab === item.id ? "block" : "hidden",
                 tab === item.id && animate && "tab-swap",
               )}

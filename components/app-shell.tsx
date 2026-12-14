@@ -73,13 +73,13 @@ export function AppShell({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="shrink-0 border-b border-border">
-        <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-4">
+      <header className="shrink-0">
+        <div className="frame flex h-14 items-center gap-2 border-b border-border sm:gap-3">
           <Wordmark />
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full border border-border bg-card px-3 text-left text-sm text-muted-foreground md:max-w-sm"
+            className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full border border-border bg-card px-3 text-left text-sm text-muted-foreground md:max-w-xs"
           >
             <Search className="size-4 shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate">Paste a mint</span>
@@ -88,7 +88,7 @@ export function AppShell({
               <span className="mod-other">Ctrl K</span>
             </kbd>
           </button>
-          <nav aria-label="Tokens" className="hidden min-w-0 items-center gap-1 lg:flex">
+          <nav aria-label="Tokens" className="hidden min-w-0 items-center gap-1 xl:flex">
             {quick.map((token) => (
               <QuickLink key={token.mint} token={token} active={token.mint === current} />
             ))}
@@ -97,14 +97,14 @@ export function AppShell({
         </div>
         <nav
           aria-label="Tokens"
-          className="no-scrollbar flex gap-1.5 overflow-x-auto px-3 pb-2 lg:hidden"
+          className="frame no-scrollbar flex gap-1.5 overflow-x-auto py-2 xl:hidden"
         >
           {quick.map((token) => (
             <QuickLink key={token.mint} token={token} active={token.mint === current} />
           ))}
         </nav>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+      <div className="frame flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
       <CommandPalette open={open} onOpenChange={setOpen} catalog={catalog} />
     </div>
   );

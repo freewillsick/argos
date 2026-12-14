@@ -12,7 +12,7 @@ export function TokenCard({ snapshot }: { snapshot: TokenSnapshot }) {
   const capLabel = marketCapLabel(snapshot.token.marketCapKind);
 
   return (
-    <article className="surface relative flex flex-col gap-4 p-4 transition-[box-shadow] duration-150 ease-[var(--ease-out-expo)] hover:shadow-[var(--elevation-raised-hover)]">
+    <article className="surface relative flex flex-col gap-3 p-3.5 transition-[box-shadow] duration-150 ease-[var(--ease-out-expo)] hover:shadow-[var(--elevation-raised-hover)]">
       <div className="flex items-center gap-3">
         <TokenImage src={snapshot.token.image} name={snapshot.token.name} />
         <div className="min-w-0 flex-1">

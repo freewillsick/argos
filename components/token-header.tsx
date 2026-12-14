@@ -17,7 +17,7 @@ export function TokenHeader({
   const cap = formatUsd(snapshot.token.marketCapUsd);
 
   return (
-    <div className="flex shrink-0 flex-col gap-2 border-b border-border px-3 py-2.5 sm:px-4">
+    <div className="flex shrink-0 flex-col gap-2 border-b border-border py-2.5">
       <div className="flex items-center gap-3">
         <TokenImage src={snapshot.token.image} name={snapshot.token.name} size={40} />
         <div className="min-w-0 flex-1">

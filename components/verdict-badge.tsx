@@ -17,7 +17,7 @@ const toneLabel: Record<VerdictTone, string> = {
 export function VerdictBadge({ tone }: { tone: VerdictTone }) {
   return (
     <span
-      className={`inline-flex h-7 items-center rounded-full px-2.5 text-xs font-medium tracking-[0.04em] uppercase ${toneClass[tone]}`}
+      className={`inline-flex h-6 items-center rounded-full px-2 text-[10px] font-medium tracking-[0.06em] uppercase ring-1 ring-current/15 ${toneClass[tone]}`}
     >
       {toneLabel[tone]}
     </span>
