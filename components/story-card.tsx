@@ -8,7 +8,7 @@ export function StoryCard({ snapshot }: { snapshot: TokenSnapshot }) {
       <h2 className="text-[1.75rem] font-medium leading-[1.15] tracking-[-0.02em]">
         What’s the story?
       </h2>
-      <div className="rounded-2xl bg-card p-5 shadow-[var(--elevation-raised)]">
+      <div className="surface p-5">
         {description ? (
           <p className="max-w-prose text-pretty wrap-break-word">{description}</p>
         ) : (

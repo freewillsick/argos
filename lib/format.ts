@@ -20,6 +20,18 @@ export function formatPct(value: number): string {
   return `${value.toFixed(digits)}%`;
 }
 
+/** Format `value` in the same unit as `scale`, so a count-up doesn't jump from $k to $M. */
+export function formatUsdAt(value: number, scale: number): string {
+  const abs = Math.abs(scale);
+  const sign = value < 0 ? "−" : "";
+  const n = Math.abs(value);
+  if (abs >= 1e9) return `${sign}$${(n / 1e9).toFixed(2)}B`;
+  if (abs >= 1e6) return `${sign}$${(n / 1e6).toFixed(2)}M`;
+  if (abs >= 1e3) return `${sign}$${(n / 1e3).toFixed(abs >= 1e4 ? 0 : 1)}k`;
+  if (abs >= 1) return `${sign}$${n.toFixed(2)}`;
+  return formatUsd(value);
+}
+
 export function formatUsd(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return "—";
   const abs = Math.abs(value);

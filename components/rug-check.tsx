@@ -44,7 +44,7 @@ export function RugCheck({ snapshot }: { snapshot: TokenSnapshot }) {
       <h2 className="text-[1.75rem] font-medium leading-[1.15] tracking-[-0.02em]">
         Rug check
       </h2>
-      <dl className="divide-y divide-[var(--border)] [&>div]:border-0">
+      <dl className="surface px-4">
         <Fact label="Mint authority" value={authority(authorities.mintAuthority)} />
         <Fact label="Freeze authority" value={authority(authorities.freezeAuthority)} />
         <Fact label="Liquidity" value={lp} />

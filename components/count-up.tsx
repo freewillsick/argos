@@ -2,10 +2,18 @@
 
 import { useLayoutEffect, useState } from "react";
 
-import { formatPct } from "@/lib/format";
+import { formatPct, formatUsdAt } from "@/lib/format";
 
-export function CountUp({ value }: { value: number }) {
+export function CountUp({
+  value,
+  kind = "pct",
+}: {
+  value: number;
+  kind?: "pct" | "usd";
+}) {
   const [shown, setShown] = useState(value);
+  const format = (next: number) =>
+    kind === "usd" ? formatUsdAt(next, value) : formatPct(next);
 
   useLayoutEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -24,9 +32,9 @@ export function CountUp({ value }: { value: number }) {
   }, [value]);
 
   return (
-    <span className="inline-grid">
-      <span className="invisible col-start-1 row-start-1">{formatPct(value)}</span>
-      <span className="col-start-1 row-start-1 tabular-nums">{formatPct(shown)}</span>
+    <span className="inline-grid font-mono tabular-nums">
+      <span className="invisible col-start-1 row-start-1">{format(value)}</span>
+      <span className="col-start-1 row-start-1">{format(shown)}</span>
     </span>
   );
 }

@@ -12,7 +12,7 @@ export function ShareBar({
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="default"
       onClick={() => {
         const url = window.location.href;
         const text = `${symbol} on Argos. ${verdict}`;

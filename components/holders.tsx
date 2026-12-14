@@ -18,7 +18,7 @@ export function Holders({ holders }: { holders: Holder[] }) {
       {holders.length === 0 ? (
         <p className="text-sm text-muted-foreground">No holder list in this snapshot.</p>
       ) : (
-        <ol className="flex flex-col">
+        <ol className="surface flex flex-col px-4">
           {holders.map((holder, index) => (
             <li
               key={holder.address}
@@ -26,7 +26,10 @@ export function Holders({ holders }: { holders: Holder[] }) {
             >
               <span className="tabular-nums text-sm text-muted-foreground">{index + 1}</span>
               <div className="min-w-0">
-                <p className="truncate text-sm" title={holder.owner}>
+                <p
+                  className={`truncate text-sm ${holder.label ? "" : "font-mono"}`}
+                  title={holder.owner}
+                >
                   {holder.label ?? shortAddress(holder.owner)}
                   {holder.insider ? (
                     <span className="ml-2 text-muted-foreground">Insider</span>
@@ -39,7 +42,7 @@ export function Holders({ holders }: { holders: Holder[] }) {
                   />
                 </div>
               </div>
-              <span className="tabular-nums text-sm">{formatPct(holder.pct)}</span>
+              <span className="font-mono text-sm tabular-nums">{formatPct(holder.pct)}</span>
             </li>
           ))}
         </ol>

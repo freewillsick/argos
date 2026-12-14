@@ -10,9 +10,10 @@ import { Holders } from "@/components/holders";
 import { PasteForm } from "@/components/paste-form";
 import { RugCheck } from "@/components/rug-check";
 import { ShareBar } from "@/components/share-bar";
+import { SiteHeader } from "@/components/site-header";
 import { StoryCard } from "@/components/story-card";
 import { TokenCard, TokenImage } from "@/components/token-card";
-import { Wordmark } from "@/components/wordmark";
+import { VerdictBadge } from "@/components/verdict-badge";
 import { bundleExplanation, presentCluster } from "@/lib/analysis/bundle";
 import { chartMarkers, volumeRead } from "@/lib/analysis/chart";
 import { verdictFor } from "@/lib/analysis/verdict";
@@ -21,7 +22,6 @@ import { getProvider } from "@/lib/data";
 import {
   formatAge,
   formatSnapshotDate,
-  formatUsd,
   marketCapLabel,
   shortAddress,
 } from "@/lib/format";
@@ -69,9 +69,7 @@ export default async function TokenPage(props: PageProps<"/t/[mint]">) {
   const { mint } = await props.params;
   const shell = (children: ReactNode) => (
     <div className="mx-auto flex w-full max-w-[840px] flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(4rem,env(safe-area-inset-bottom))]">
-      <header className="flex h-14 items-center">
-        <Wordmark />
-      </header>
+      <SiteHeader />
       <main id="content" className="flex flex-col gap-16 pt-6">
         {children}
       </main>
@@ -125,35 +123,37 @@ export default async function TokenPage(props: PageProps<"/t/[mint]">) {
 
   return shell(
     <>
-      <header className="rise flex flex-col gap-5">
-        <div className="flex items-center gap-3">
-          <TokenImage src={snapshot.token.image} name={snapshot.token.name} size={56} />
-          <div className="min-w-0">
-            <h1 className="truncate text-[2rem] font-medium leading-[1.15] tracking-[-0.02em]">
-              {snapshot.token.name}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {snapshot.token.symbol}
-              {snapshot.token.launchpad ? ` · ${snapshot.token.launchpad}` : ""}
-            </p>
+      <header className="flex flex-col gap-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <TokenImage src={snapshot.token.image} name={snapshot.token.name} size={64} />
+            <div className="min-w-0">
+              <p className="truncate text-lg font-medium tracking-[-0.02em]">
+                {snapshot.token.name}
+              </p>
+              <p className="font-mono text-sm text-muted-foreground">
+                {snapshot.token.symbol}
+                {snapshot.token.launchpad ? ` · ${snapshot.token.launchpad}` : ""}
+                <span aria-hidden="true"> · </span>
+                {formatAge(snapshot.token.createdAt, snapshot.fetchedAt)}
+              </p>
+            </div>
           </div>
+          <VerdictBadge tone={verdict.tone} />
         </div>
+        <h1 className="max-w-[38rem] text-[1.65rem] font-medium leading-[1.2] tracking-[-0.03em] sm:text-[2rem]">
+          {verdict.line}
+        </h1>
         <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
           <p className="flex flex-col">
             <span className="text-sm text-muted-foreground">
               {marketCapLabel(snapshot.token.marketCapKind)}
             </span>
-            <span className="text-3xl font-medium tracking-[-0.02em] tabular-nums">
-              {formatUsd(cap)}
+            <span className="text-3xl font-medium tracking-[-0.03em]">
+              {cap == null ? "—" : <CountUp value={cap} kind="usd" />}
             </span>
           </p>
-          <p className="pb-1 text-sm tabular-nums text-muted-foreground">
-            {formatAge(snapshot.token.createdAt, snapshot.fetchedAt)}
-          </p>
         </div>
-        <p className="max-w-[38rem] text-xl leading-snug tracking-[-0.01em]">
-          {verdict.line}
-        </p>
         <Flags flags={verdict.flags} />
         <div className="flex flex-wrap items-center gap-2">
           <ShareBar symbol={snapshot.token.symbol} verdict={verdict.line} />
@@ -169,7 +169,7 @@ export default async function TokenPage(props: PageProps<"/t/[mint]">) {
           Is it bundled?
         </h2>
         {cluster ? (
-          <p className="text-5xl font-medium tracking-[-0.03em] text-[var(--brand)]">
+          <p className="text-5xl font-medium tracking-[-0.04em] text-[var(--brand)]">
             <CountUp value={cluster.totalPct} />
           </p>
         ) : null}

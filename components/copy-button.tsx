@@ -2,8 +2,10 @@
 
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { shortAddress } from "@/lib/format";
 
 export function CopyButton({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
@@ -17,6 +19,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
       onClick={() => {
         void navigator.clipboard.writeText(value).then(() => {
           setCopied(true);
+          toast("Mint copied", { description: shortAddress(value, 6, 6) });
           window.setTimeout(() => setCopied(false), 1500);
         });
       }}
