@@ -57,14 +57,27 @@ What those sources do **not** give you, and a paid provider would:
 
 ## How a verdict is chosen
 
-The page does not show a score. It reads the snapshot and writes one sentence:
+`assessToken` in `lib/analysis/verdict.ts` is the only place the headline and the 0–100 risk score are decided. Higher means more risk. The hero never says “safe”. The calmest line is “No major red flags”, with a “Not financial advice” note under it.
 
-- A linked network holding at least 8% of supply, with a wallet map, is a **bundle**.
-- A drop of 90% or more from the high, together with a creator who sold or holds nothing, thin LP, or a heavy top 10, **looks rugged**.
-- Mint or freeze authority still set, or a top 10 above 35%, is **watch**.
-- Otherwise it says nothing obvious is wrong.
+Points come from the snapshot:
 
-“Creator sold” is only used when one of the recorded trades is a sell from the creator wallet. A zero balance by itself is “holds none.” “LP burned” is only used when the lock data says the LP supply is gone, not merely locked. Past launches under $1k are counted as quiet, not as rugs. RugCheck does not label them dead.
+- Price drop from the high in the saved candles: 6 at 50%, 12 at 65%, 26 at 80%, 34 at 90%.
+- LP unlocked (not burned, under 5% locked): 28. Thin lock under 50%: 14.
+- Top 10 wallets, skipping pools and lockers: 8 at 35%, 14 at 50%, 24 at 70%.
+- A linked network we trust (holding between 1% and 100%, with a wallet map): 8 at 4%, 16 at 8%, 24 at 15%. A figure over 100% is ignored.
+- Extra 18 when a real bundle (8% or more) also fell 85% or more.
+- Mint authority still on: 22. Freeze authority: 14. Creator sold: 12. Creator still holds 5% or more: 10.
+- Up to two RugCheck “danger” flags: 10 each. Up to two “warn” flags: 4 each.
+
+The headline, in order:
+
+- **Rugged** when a bundle fell 85% or more, or unlocked LP plus a top 10 of 50% fell 70% or more, or a 90% drop lands with a heavy top 10, unlocked LP, or a creator sale.
+- **Likely rug / high risk** when the score is 60 or more and it is not already Rugged.
+- **Bundled: N wallets hold X%** when a trusted network holds at least 8%.
+- **Caution** when the score is 25 or more.
+- **No major red flags** otherwise.
+
+“Creator sold” is only a recorded sell from the creator wallet. “LP burned” is only the burned flag, not a lock. Past launches under $1k stay quiet, not rugs. `npm run check` runs these rules against the ten demo snapshots.
 
 ## Decisions worth knowing
 

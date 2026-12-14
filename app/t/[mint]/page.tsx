@@ -4,6 +4,7 @@ import { PasteForm } from "@/components/paste-form";
 import { TokenCard } from "@/components/token-card";
 import { TokenFrame } from "@/components/token-frame";
 import { TokenHeader } from "@/components/token-header";
+import { VerdictHero } from "@/components/verdict-hero";
 import {
   BundlesPanel,
   ChartPanel,
@@ -98,7 +99,12 @@ export default async function TokenPage(props: PageProps<"/t/[mint]">) {
     <TokenFrame
       key={snapshot.mint}
       mint={snapshot.mint}
-      header={<TokenHeader snapshot={snapshot} verdict={verdict} />}
+      header={
+        <>
+          <TokenHeader snapshot={snapshot} verdict={verdict} />
+          <VerdictHero verdict={verdict} />
+        </>
+      }
       aside={<TokenSummary snapshot={snapshot} verdict={verdict} />}
       panels={{
         overview: <OverviewPanel snapshot={snapshot} verdict={verdict} />,

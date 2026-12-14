@@ -11,8 +11,25 @@ export type Flag = {
 
 export type VerdictTone = "bundled" | "rugged" | "watch" | "clean";
 
-export type Verdict = {
+export type RiskLevel = "red" | "amber" | "green";
+
+export type VerdictReason = {
+  text: string;
+  tone: FlagTone;
+};
+
+export type TokenAssessment = {
+  level: RiskLevel;
+  /** Short headline. Never the word “safe”. */
+  headline: string;
+  /** 0–100. Higher means more risk. */
+  score: number;
+  reasons: VerdictReason[];
   tone: VerdictTone;
+};
+
+export type Verdict = TokenAssessment & {
+  /** Same words as `headline`, kept for older call sites. */
   line: string;
   flags: Flag[];
 };
@@ -99,48 +116,216 @@ export function usableCluster(cluster: Cluster | null): Cluster | null {
   return cluster;
 }
 
-export function verdictFor(snapshot: TokenSnapshot): Verdict {
+type ReasonDraft = VerdictReason & { weight: number };
+
+function pushReason(list: ReasonDraft[], reason: ReasonDraft) {
+  if (list.some((item) => item.text === reason.text)) return;
+  list.push(reason);
+}
+
+/**
+ * One place for the token-page answer.
+ *
+ * Score starts at 0 and adds points. A linked network is ignored when its
+ * holding figure is under 1% or over 100% (RugCheck sometimes sums past the
+ * supply). “LP burned” is only the burned flag, not a lock. “Creator sold”
+ * is only a recorded sell from the creator wallet.
+ *
+ * Headlines, in order: Rugged, Likely rug / high risk, Bundled, Caution,
+ * No major red flags. The word “safe” is never used.
+ */
+export function assessToken(snapshot: TokenSnapshot): TokenAssessment {
   const cluster = usableCluster(snapshot.cluster);
   const drawdown = priceDrawdown(snapshot.candles);
   const top10 = topWalletPct(snapshot.holdersTop);
-  const bundled = cluster != null && cluster.totalPct >= 8;
-  const cliff =
-    drawdown != null &&
-    drawdown >= 0.9 &&
-    (snapshot.creator.sold === true ||
-      (snapshot.creator.balancePct != null && snapshot.creator.balancePct < 0.05) ||
-      (top10 != null && top10 >= 30) ||
-      (snapshot.liquidity.lpLockedPct != null && snapshot.liquidity.lpLockedPct < 50));
+  const lpPct = snapshot.liquidity.lpLockedPct;
+  const burned = snapshot.liquidity.burned === true;
+  const lpOpen = !burned && lpPct != null && lpPct < 5;
+  const lpThin = !burned && lpPct != null && lpPct < 50;
+  const bundledHard = cluster != null && cluster.totalPct >= 8;
+  const mintOn = snapshot.authorities.mintAuthority != null;
+  const freezeOn = snapshot.authorities.freezeAuthority != null;
+  const creatorSold = snapshot.creator.sold === true;
+  const creatorHeavy =
+    snapshot.creator.balancePct != null && snapshot.creator.balancePct >= 5;
+  const dangers = snapshot.risks.filter((risk) => risk.level.toLowerCase() === "danger");
+  const warns = snapshot.risks.filter((risk) => risk.level.toLowerCase() === "warn");
 
-  let tone: VerdictTone = "clean";
-  let line =
-    "Nothing obvious is wrong. Authorities are revoked, and no linked cluster shows up.";
-
-  if (bundled && cluster && drawdown != null && drawdown >= 0.85) {
-    tone = "rugged";
-    line = `Bundled, and down ${formatPct(drawdown * 100)} from the high. ${formatPct(cluster.totalPct)} sits with ${cluster.walletCount} linked wallets.`;
-  } else if (bundled && cluster) {
-    tone = "bundled";
-    line = `Bundled. ${formatPct(cluster.totalPct)} is held by ${cluster.walletCount} linked wallets.`;
-  } else if (cliff && drawdown != null) {
-    tone = "rugged";
-    line = `This looks rugged. Price is down ${formatPct(drawdown * 100)} from the high.`;
-  } else if (snapshot.authorities.mintAuthority) {
-    tone = "watch";
-    line = "Mint authority is still on. More supply can be created.";
-  } else if (snapshot.authorities.freezeAuthority) {
-    tone = "watch";
-    line = "Freeze authority is still on. Transfers can be frozen.";
-  } else if (top10 != null && top10 >= 35 && cluster && cluster.totalPct >= 4) {
-    tone = "watch";
-    line = `Top 10 wallets hold ${formatPct(top10)}, and ${formatPct(cluster.totalPct)} sits in ${cluster.walletCount} linked wallets.`;
-  } else if (top10 != null && top10 >= 35) {
-    tone = "watch";
-    line = `No linked bundle stands out, but the top 10 wallets hold ${formatPct(top10)}.`;
-  } else if (cluster && cluster.totalPct >= 4) {
-    tone = "watch";
-    line = `A smaller linked group holds ${formatPct(cluster.totalPct)}. Not a pile, still worth a look.`;
+  let score = 0;
+  if (drawdown != null) {
+    if (drawdown >= 0.9) score += 34;
+    else if (drawdown >= 0.8) score += 26;
+    else if (drawdown >= 0.65) score += 12;
+    else if (drawdown >= 0.5) score += 6;
   }
+  if (lpOpen) score += 28;
+  else if (lpThin) score += 14;
+  if (top10 != null) {
+    if (top10 >= 70) score += 24;
+    else if (top10 >= 50) score += 14;
+    else if (top10 >= 35) score += 8;
+  }
+  if (cluster) {
+    if (cluster.totalPct >= 15) score += 24;
+    else if (cluster.totalPct >= 8) score += 16;
+    else if (cluster.totalPct >= 4) score += 8;
+  }
+  if (bundledHard && drawdown != null && drawdown >= 0.85) score += 18;
+  if (mintOn) score += 22;
+  if (freezeOn) score += 14;
+  if (creatorSold) score += 12;
+  else if (creatorHeavy) score += 10;
+  score += Math.min(dangers.length, 2) * 10;
+  score += Math.min(warns.length, 2) * 4;
+  score = Math.max(0, Math.min(100, Math.round(score)));
+
+  const rugged =
+    (drawdown != null && drawdown >= 0.85 && bundledHard) ||
+    (drawdown != null && drawdown >= 0.7 && lpOpen && (top10 ?? 0) >= 50) ||
+    (drawdown != null &&
+      drawdown >= 0.9 &&
+      ((top10 ?? 0) >= 40 || lpOpen || creatorSold));
+
+  let level: RiskLevel;
+  let headline: string;
+  let tone: VerdictTone;
+  if (rugged) {
+    level = "red";
+    headline = "Rugged";
+    tone = "rugged";
+  } else if (score >= 60) {
+    level = "red";
+    headline = "Likely rug / high risk";
+    tone = "rugged";
+  } else if (bundledHard && cluster) {
+    level = "amber";
+    headline = `Bundled: ${cluster.walletCount.toLocaleString("en-US")} wallets hold ${formatPct(cluster.totalPct)}`;
+    tone = "bundled";
+  } else if (score >= 25) {
+    level = "amber";
+    headline = "Caution";
+    tone = "watch";
+  } else {
+    level = "green";
+    headline = "No major red flags";
+    tone = "clean";
+  }
+
+  const drafts: ReasonDraft[] = [];
+  if (cluster && cluster.totalPct >= 4) {
+    pushReason(drafts, {
+      weight: 40 + cluster.totalPct,
+      tone: cluster.totalPct >= 8 ? "bad" : "warn",
+      text: `${formatPct(cluster.totalPct)} sits in ${cluster.walletCount.toLocaleString("en-US")} linked wallets`,
+    });
+  }
+  if (top10 != null && top10 >= 35) {
+    pushReason(drafts, {
+      weight: top10,
+      tone: top10 >= 60 ? "bad" : "warn",
+      text: `Top 10 wallets hold ${formatPct(top10)}`,
+    });
+  }
+  if (lpOpen) {
+    pushReason(drafts, { weight: 95, tone: "bad", text: "LP is unlocked" });
+  } else if (burned && lpPct != null) {
+    pushReason(drafts, {
+      weight: level === "green" ? 28 : 6,
+      tone: "good",
+      text: `LP ${formatPct(lpPct)} burned`,
+    });
+  } else if (lpPct != null && lpPct >= 99) {
+    pushReason(drafts, {
+      weight: level === "green" ? 26 : 6,
+      tone: "good",
+      text: `LP ${formatPct(lpPct)} locked`,
+    });
+  } else if (lpThin && lpPct != null) {
+    pushReason(drafts, {
+      weight: 50,
+      tone: "warn",
+      text: `LP only ${formatPct(lpPct)} locked`,
+    });
+  }
+  if (drawdown != null && drawdown >= 0.5) {
+    pushReason(drafts, {
+      weight: drawdown * 100,
+      tone: drawdown >= 0.8 ? "bad" : "warn",
+      text: `Down ${formatPct(drawdown * 100)} from the high`,
+    });
+  }
+  if (!mintOn && !freezeOn) {
+    pushReason(drafts, {
+      weight: level === "green" ? 30 : 5,
+      tone: "good",
+      text: "Mint and freeze revoked",
+    });
+  } else {
+    if (mintOn) {
+      pushReason(drafts, { weight: 88, tone: "bad", text: "Mint authority is still on" });
+    }
+    if (freezeOn) {
+      pushReason(drafts, { weight: 80, tone: "bad", text: "Freeze authority is still on" });
+    }
+  }
+  if (creatorSold) {
+    pushReason(drafts, { weight: 70, tone: "warn", text: "Creator sold into the pool" });
+  } else if (creatorHeavy && snapshot.creator.balancePct != null) {
+    pushReason(drafts, {
+      weight: 65,
+      tone: "bad",
+      text: `Creator still holds ${formatPct(snapshot.creator.balancePct)}`,
+    });
+  }
+  for (const risk of dangers.slice(0, 2)) {
+    if (/top 10/i.test(risk.name) && top10 != null && top10 >= 35) continue;
+    pushReason(drafts, { weight: 60, tone: "bad", text: risk.name });
+  }
+  if (snapshot.pump) {
+    pushReason(drafts, {
+      weight: 4,
+      tone: snapshot.pump.graduated ? "good" : "warn",
+      text: snapshot.pump.graduated
+        ? "Graduated off the bonding curve"
+        : `Bonding curve ${Math.round(snapshot.pump.progressPct)}%`,
+    });
+  }
+  if (!cluster || cluster.totalPct < 4) {
+    pushReason(drafts, {
+      weight: level === "green" ? 24 : 3,
+      tone: "good",
+      text: "No linked bundle stands out",
+    });
+  }
+
+  const ranked =
+    level === "green"
+      ? [
+          ...drafts.filter((item) => item.tone !== "good").sort((a, b) => b.weight - a.weight).slice(0, 1),
+          ...drafts.filter((item) => item.tone === "good").sort((a, b) => b.weight - a.weight),
+        ]
+      : drafts
+          .filter((item) => item.tone !== "good")
+          .sort((a, b) => b.weight - a.weight);
+
+  const reasons = ranked.slice(0, 4).map(({ text, tone: reasonTone }) => ({
+    text,
+    tone: reasonTone,
+  }));
+  if (reasons.length < 2) {
+    for (const item of drafts.filter((entry) => entry.tone === "good")) {
+      if (reasons.length >= 2) break;
+      if (reasons.some((reason) => reason.text === item.text)) continue;
+      reasons.push({ text: item.text, tone: item.tone });
+    }
+  }
+
+  return { level, headline, score, reasons: reasons.slice(0, 4), tone };
+}
+
+export function verdictFor(snapshot: TokenSnapshot): Verdict {
+  const assessment = assessToken(snapshot);
+  const cluster = usableCluster(snapshot.cluster);
 
   const flags: Flag[] = [];
   if (cluster && cluster.totalPct >= 8) flags.push(bundleFlag(cluster));
@@ -170,7 +355,11 @@ export function verdictFor(snapshot: TokenSnapshot): Verdict {
   flags.push(lpFlag(snapshot));
   flags.push(creatorFlag(snapshot));
 
-  return { tone, line, flags: flags.slice(0, 4) };
+  return {
+    ...assessment,
+    line: assessment.headline,
+    flags: flags.slice(0, 4),
+  };
 }
 
 export { QUIET_MCAP };

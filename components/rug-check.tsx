@@ -93,8 +93,8 @@ export function RugCheck({
       </p>
       {risks.length > 0 ? (
         <ul className="flex max-w-prose flex-col gap-3">
-          {risks.slice(0, 4).map((risk) => (
-            <li key={risk.name} className="text-sm">
+          {risks.slice(0, 4).map((risk, index) => (
+            <li key={`${risk.level}-${risk.name}-${index}`} className="text-sm">
               <span className="font-medium">{risk.name}</span>
               {risk.value ? (
                 <span className="tabular-nums text-muted-foreground"> · {risk.value}</span>

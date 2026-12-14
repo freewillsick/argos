@@ -20,9 +20,6 @@ export function OverviewPanel({
 }) {
   return (
     <div className="flex w-full flex-col gap-5">
-      <h2 className="max-w-3xl text-[1.45rem] font-medium leading-[1.2] tracking-[-0.03em] sm:text-[1.7rem]">
-        {verdict.line}
-      </h2>
       <div className="lg:hidden">
         <Flags flags={verdict.flags} />
       </div>

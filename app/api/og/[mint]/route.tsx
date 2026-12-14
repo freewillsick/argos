@@ -4,17 +4,16 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 
 import { presentCluster } from "@/lib/analysis/bundle";
-import { verdictFor, type VerdictTone } from "@/lib/analysis/verdict";
+import { verdictFor } from "@/lib/analysis/verdict";
 import { getProvider } from "@/lib/data";
 import { formatPct } from "@/lib/format";
 import { isMintAddress } from "@/lib/mint";
 
-const toneFill: Record<VerdictTone, { bg: string; fg: string; label: string }> = {
-  clean: { bg: "#243228", fg: "#d6ee55", label: "Clean" },
-  bundled: { bg: "#3a3018", fg: "#f0c14a", label: "Bundled" },
-  rugged: { bg: "#3a201c", fg: "#ff8a78", label: "Rugged" },
-  watch: { bg: "#2a302c", fg: "#d5ddd6", label: "Watch" },
-};
+const levelFill = {
+  red: { bg: "#3a201c", fg: "#ff8a78" },
+  amber: { bg: "#3a3018", fg: "#f0c14a" },
+  green: { bg: "#243228", fg: "#d6ee55" },
+} as const;
 
 export async function GET(
   _request: Request,
@@ -29,11 +28,12 @@ export async function GET(
 
   const verdict = verdictFor(snapshot);
   const presented = presentCluster(snapshot);
-  const tone = toneFill[verdict.tone];
+  const tone = levelFill[verdict.level];
   const clusterPct =
     presented.cluster && !presented.unreliable
       ? formatPct(presented.cluster.totalPct)
       : "—";
+  const reason = verdict.reasons[0]?.text ?? "Not financial advice.";
   const image = dataUri(mint, snapshot.token.image);
 
   return new ImageResponse(
@@ -78,7 +78,7 @@ export async function GET(
               fontWeight: 600,
             }}
           >
-            {tone.label}
+            {verdict.score}
           </div>
         </div>
 
@@ -111,17 +111,23 @@ export async function GET(
             maxWidth: 1040,
           }}
         >
-          {verdict.line}
+          {verdict.headline}
+        </div>
+        <div style={{ marginTop: 16, fontSize: 28, color: "#b7c4b8", maxWidth: 1000 }}>
+          {reason}
         </div>
 
         <div style={{ marginTop: "auto", display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ fontSize: 22, color: "#b7c4b8" }}>Linked wallets</div>
-            <div style={{ fontSize: 92, fontWeight: 600, color: "#d6ee55", letterSpacing: -3, lineHeight: 1 }}>
-              {clusterPct}
+            <div style={{ fontSize: 22, color: "#b7c4b8" }}>Risk</div>
+            <div style={{ fontSize: 92, fontWeight: 600, color: tone.fg, letterSpacing: -3, lineHeight: 1 }}>
+              {verdict.score}
             </div>
           </div>
-          <div style={{ fontSize: 22, color: "#8ea094" }}>Read-only · argos</div>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+            <div style={{ fontSize: 22, color: "#b7c4b8" }}>Linked {clusterPct}</div>
+            <div style={{ fontSize: 22, color: "#8ea094" }}>Not financial advice</div>
+          </div>
         </div>
       </div>
     ),

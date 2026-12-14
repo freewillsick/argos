@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
+    "check": "node --import tsx --test lib/analysis/verdict.test.ts",
     "seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
